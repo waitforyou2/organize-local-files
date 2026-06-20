@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local downloaded embedding models are large and should be fetched with
+# scripts/download_embedding_model.py instead of committed to Git.
+models/*
+!models/.gitkeep
+
+# Local scan outputs
+file-inventory-report/
+trial-report/
+test-report*/
+review-*/
+fix-test-*/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
