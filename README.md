@@ -13,6 +13,7 @@
 - 支持 RapidOCR 本地图片文字识别。
 - 支持疑似重复和近重复文件识别。
 - 支持 Agent/LLM 给已聚类的大类和小类生成中文名称。
+- 支持按分类结果复制原文件到新的 `智能分类` 目录。
 
 ## 安装
 
@@ -68,6 +69,42 @@ python scripts/apply_cluster_names.py "./file-inventory-report"
 
 这一步只负责给已经聚好的类别起中文名，不改变文件归类。
 
+## 按分类复制文件
+
+当分类结果基本满意后，可以把原文件复制到新的分类目录：
+
+```bash
+python scripts/copy_classified_files.py "./file-inventory-report"
+```
+
+默认会生成：
+
+```text
+file-inventory-report/
+  智能分类/
+    01_工作项目资料/
+      01_客户A项目文件/
+        client-a-meeting.txt
+```
+
+这个操作只复制文件，不移动、不删除、不修改原文件。重名文件会自动加后缀，复制清单会写入：
+
+```text
+file-inventory-report/智能分类/copy_manifest.json
+```
+
+先预演复制计划：
+
+```bash
+python scripts/copy_classified_files.py "./file-inventory-report" --dry-run
+```
+
+指定输出目录：
+
+```bash
+python scripts/copy_classified_files.py "./file-inventory-report" --output "D:/智能分类"
+```
+
 ## 常用变体
 
 快速扫描，不跑 OCR：
@@ -101,6 +138,8 @@ python scripts/scan_local_files.py "D:/Downloads" --cluster-method tfidf --outpu
 - `files.csv`：适合表格查看的文件索引。
 - `cluster_naming_context.json`：用于生成中文类别名的压缩上下文。
 - `duplicate_groups.json`：疑似重复或近重复文件组。
+- `智能分类/`：可选的分类复制结果目录。
+- `copy_manifest.json`：分类复制清单。
 
 ## 安全原则
 

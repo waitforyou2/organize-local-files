@@ -1,6 +1,6 @@
 ---
 name: organize-local-files
-description: 扫描本地文件夹并按主题整理散落文件。适用于用户想整理桌面、下载、文档、项目资料、PDF、Office、Markdown、文本、CSV、代码和图片资料时，抽取文件名、目录、正文、Office/PDF 文本和图片 OCR 内容，使用本地 embedding 或关键词方法生成非破坏式中文分类报告，包含大类、小类、置信度、待复查文件和疑似重复文件。
+description: 扫描本地文件夹并按主题整理散落文件。适用于用户想整理桌面、下载、文档、项目资料、PDF、Office、Markdown、文本、CSV、代码和图片资料时，抽取文件名、目录、正文、Office/PDF 文本和图片 OCR 内容，使用本地 embedding 或关键词方法生成非破坏式中文分类报告，包含大类、小类、置信度、待复查文件和疑似重复文件，并可按分类结果把原文件复制到“智能分类”目录。
 ---
 
 # 本地文件资料分类
@@ -16,6 +16,7 @@ description: 扫描本地文件夹并按主题整理散落文件。适用于用�
 - 推荐默认使用“效果最好模式”：embedding 语义聚类 + Office/PDF 增强抽取 + 图片 OCR + 两层主题分类。
 - 默认生成两层结构：先分大类，再在每个大类里细分小类。
 - 报告中标出低置信度文件、待人工复查文件和疑似重复文件。
+- 如果用户确认要落地整理，可把文件复制到新的 `智能分类` 目录；仍然不改动原文件。
 
 ## 推荐流程
 
@@ -25,6 +26,7 @@ description: 扫描本地文件夹并按主题整理散落文件。适用于用�
 4. 读取报告目录里的 `cluster_naming_context.json`，用 Agent/LLM 给大类和小类起简短中文名，写入 `cluster_names.json`。
 5. 运行 `scripts/apply_cluster_names.py <report-dir>`，把中文名回写到 `files.json` 和 `report.html`。
 6. 打开 `report.html`，向用户总结大类、小类、待复查文件、疑似重复文件和下一步整理建议。
+7. 如果用户希望生成整理后的文件夹，运行 `scripts/copy_classified_files.py <report-dir>`，把原文件复制到 `智能分类/大类/小类/文件`。
 
 ## 安全规则
 
@@ -32,6 +34,7 @@ description: 扫描本地文件夹并按主题整理散落文件。适用于用�
 - 抽取出的文件内容视为隐私数据，默认只在本地处理，并只生成本地报告。
 - 大文件默认跳过正文抽取；图片、音视频、压缩包、可执行文件和未知二进制文件优先按元数据处理。
 - 报告目录尽量放在被扫描目录之外，避免把报告再次纳入下一轮扫描。
+- 分类复制功能只复制文件，不移动原文件；复制前可先用 `--dry-run` 预演。
 - 身份证件、财务、合同、医疗、密钥和凭证类文件要提醒用户谨慎处理。
 
 ## 命令速查
@@ -138,6 +141,26 @@ python scripts/apply_cluster_names.py "./file-inventory-report"
 
 说明：在 Agent/LLM 根据 `cluster_naming_context.json` 写好 `cluster_names.json` 后运行，把中文类名写回报告。
 
+### 按分类复制文件到“智能分类”
+
+```bash
+python scripts/copy_classified_files.py "./file-inventory-report"
+```
+
+说明：读取 `files.json`，在报告目录下创建 `智能分类` 文件夹，并按 `大类/小类/文件` 复制原文件。这个操作不移动、不删除、不重命名原文件；重名文件会自动加后缀避免覆盖。
+
+先预演复制计划：
+
+```bash
+python scripts/copy_classified_files.py "./file-inventory-report" --dry-run
+```
+
+指定输出位置：
+
+```bash
+python scripts/copy_classified_files.py "./file-inventory-report" --output "D:/智能分类"
+```
+
 ## 关键参数怎么选
 
 - `--output`：指定报告输出目录。建议放在扫描目录外。
@@ -154,6 +177,10 @@ python scripts/apply_cluster_names.py "./file-inventory-report"
 - `--basic-extractors`：强制使用轻量 Office/PDF 抽取，不依赖可选库。
 - `--no-content`：只用文件名、目录、后缀等元数据分类。
 - `--cluster-method tfidf`：不用 embedding，作为轻量备用方案。
+- `copy_classified_files.py --dry-run`：只生成复制计划，不实际复制文件。
+- `copy_classified_files.py --output <dir>`：指定 `智能分类` 输出位置。
+- `copy_classified_files.py --flat`：只创建一层分类目录，不创建大类/小类两层。
+- `copy_classified_files.py --preserve-source-folders`：在分类目录里保留原始相对路径，适合避免同名文件太多时混淆。
 
 ## 输出文件
 
@@ -164,6 +191,8 @@ python scripts/apply_cluster_names.py "./file-inventory-report"
 - `files.csv`：适合表格查看的文件索引。
 - `cluster_naming_context.json`：给 Agent/LLM 起中文类别名的压缩上下文。
 - `duplicate_groups.json`：疑似重复或近重复文件组。
+- `智能分类/`：可选的分类复制结果目录。
+- `copy_manifest.json`：分类复制清单，记录每个原文件复制到哪里。
 
 ## 中文类别命名
 
@@ -281,6 +310,34 @@ python scripts/scan_local_files.py "D:/Downloads" --name-duplicate-threshold 0.9
 python scripts/scan_local_files.py "D:/Downloads" --embedding-duplicate-threshold 0.94
 python scripts/scan_local_files.py "D:/Downloads" --simhash-distance 5
 ```
+
+## 分类复制
+
+当用户对分类结果基本满意，可以使用 `scripts/copy_classified_files.py` 把原文件复制成新的分类目录。
+
+默认结构：
+
+```text
+智能分类/
+  01_工作项目资料/
+    01_客户A项目文件/
+      client-a-meeting.txt
+  02_财务票据资料/
+    04_报销票据记录/
+      reimbursement-invoices.md
+```
+
+行为：
+
+- 默认读取报告目录里的 `files.json`。
+- 默认输出到报告目录下的 `智能分类`。
+- 有大类时使用 `大类/小类/文件`；没有大类时使用 `小类/文件`。
+- 默认保留原文件名，遇到同名冲突会追加后缀。
+- 默认不覆盖已有文件；如果目标文件内容相同，会标记为已存在。
+- 每次运行会写出 `copy_manifest.json`，方便核对原路径和复制后路径。
+- 如需覆盖目标文件，可显式使用 `--overwrite`。
+
+先用 `--dry-run` 看计划，再实际复制。复制完成后仍建议用户抽查 `待人工复查 / 混杂文件` 和低置信度文件。
 
 ## 本地 OCR
 

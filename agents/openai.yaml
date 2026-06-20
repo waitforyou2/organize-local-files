@@ -1,4 +1,4 @@
 interface:
   display_name: "本地文件资料分类"
-  short_description: "本地扫描文件，生成中文主题分类报告。"
-  default_prompt: "使用 $organize-local-files 以默认效果最好模式扫描我指定的文件夹，生成非破坏式中文主题分类报告，并说明待复查和疑似重复文件。"
+  short_description: "本地扫描分类，并可复制到智能分类目录。"
+  default_prompt: "使用 $organize-local-files 以默认效果最好模式扫描我指定的文件夹，生成非破坏式中文主题分类报告；如果我确认分类结果，再按分类复制到智能分类目录。"

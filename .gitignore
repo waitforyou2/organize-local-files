@@ -15,6 +15,8 @@ trial-report/
 test-report*/
 review-*/
 fix-test-*/
+智能分类/
+copy_manifest*.json
 
 # OS/editor files
 .DS_Store
